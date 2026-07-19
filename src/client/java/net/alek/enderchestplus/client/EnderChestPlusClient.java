@@ -1,31 +1,32 @@
 package net.alek.enderchestplus.client;
 
+import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.api.ClientModInitializer;
+
 import net.alek.enderchestplus.client.gui.ShulkerRadialScreen;
 import net.alek.enderchestplus.networking.OpenEnderChestPayload;
 import net.alek.enderchestplus.networking.ShulkerPayloads;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
 
+import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
+import java.util.List;
 
 public class EnderChestPlusClient implements ClientModInitializer {
 
 	private static KeyBinding keyBinding;
-	private static final String ENDERCHEST_TITLE_KEY = "container.enderchest";
 
 	private static int holdTicks = 0;
 	private static boolean radialOpened = false;
-	private static final int HOLD_THRESHOLD = 6; // ~0.3s at 20 tps, tune to feel
+	private static final int HOLD_THRESHOLD = 6;
 
 	private static List<ShulkerPayloads.ShulkerEntry> currentShulkerList = new ArrayList<>();
 

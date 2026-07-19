@@ -112,8 +112,8 @@ public class ShulkerRadialScreen extends Screen {
     }
 
     private static final float LABEL_MAX_SCALE = 0.7f;
-    private static final float LABEL_MIN_SCALE = 0.35f; // floor so text never becomes unreadably tiny
-    private static final int LABEL_MAX_SCREEN_WIDTH = 60; // px, as actually seen on screen after scaling
+    private static final float LABEL_MIN_SCALE = 0.35f;
+    private static final int LABEL_MAX_SCREEN_WIDTH = 60;
 
     private void drawScaledLabel(DrawContext context, Text fullText, int centerX, int centerY, int color) {
         String full = fullText.getString();

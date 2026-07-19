@@ -1,16 +1,16 @@
 package net.alek.enderchestplus.screen;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
 import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.component.type.ContainerComponent;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +25,6 @@ public class VirtualShulkerScreenHandler extends GenericContainerScreenHandler {
         this.enderChestSlotIndex = enderChestSlotIndex;
     }
 
-    /**
-     * Builds a handler backed by a temporary 27-slot inventory populated from the
-     * shulker box ItemStack's stored contents (read via the ContainerComponent).
-     */
     public static VirtualShulkerScreenHandler create(int syncId, PlayerInventory playerInventory,
                                                      ItemStack shulkerStack, int enderChestSlotIndex) {
         SimpleInventory virtualInventory = new SimpleInventory(27);

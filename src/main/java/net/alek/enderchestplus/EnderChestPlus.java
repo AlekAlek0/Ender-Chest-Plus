@@ -25,6 +25,7 @@ public class EnderChestPlus implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+
 		// Register both directions so client and server agree on packet shapes
 		PayloadTypeRegistry.playC2S().register(OpenEnderChestPayload.ID, OpenEnderChestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ShulkerPayloads.RequestShulkerListPayload.ID, ShulkerPayloads.RequestShulkerListPayload.CODEC);
