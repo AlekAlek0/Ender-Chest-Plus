@@ -1,4 +1,4 @@
-package net.alek.enderchestplus.networking;
+package net.alek.enderchestplus.screen;
 
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;

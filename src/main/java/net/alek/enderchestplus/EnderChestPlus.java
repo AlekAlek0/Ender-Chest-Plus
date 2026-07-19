@@ -1,21 +1,22 @@
 package net.alek.enderchestplus;
 
-import net.alek.enderchestplus.networking.OpenEnderChestPayload;
-import net.alek.enderchestplus.networking.ShulkerPayloads;
-import net.alek.enderchestplus.screen.VirtualShulkerScreenHandler;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+
+import net.alek.enderchestplus.screen.VirtualShulkerScreenHandler;
+import net.alek.enderchestplus.networking.OpenEnderChestPayload;
+import net.alek.enderchestplus.networking.ShulkerPayloads;
 
 import java.util.ArrayList;
 import java.util.List;
