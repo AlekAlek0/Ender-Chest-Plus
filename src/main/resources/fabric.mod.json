@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "ender-chest-plus",
+	"version": "${version}",
+	"name": "Ender Chest Plus",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"Me!"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/ender-chest-plus/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.alek.enderchestplus.EnderChestPlus"
+		],
+		"client": [
+			"net.alek.enderchestplus.client.EnderChestPlusClient"
+		]
+	},
+	"mixins": [
+		"ender-chest-plus.mixins.json",
+		{
+			"config": "ender-chest-plus.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~1.21",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
