@@ -1,20 +1,22 @@
 package net.alek.enderchestplus.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.alek.enderchestplus.client.EnderChestPlusClient;
-import net.alek.enderchestplus.networking.ShulkerPayloads;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.client.render.*;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
 import net.minecraft.util.DyeColor;
-import org.joml.Matrix4f;
+import net.minecraft.text.Text;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
+import net.alek.enderchestplus.client.EnderChestPlusClient;
+import net.alek.enderchestplus.networking.ShulkerPayloads;
+
+import org.joml.Matrix4f;
 import java.util.List;
 
 public class ShulkerRadialScreen extends Screen {
