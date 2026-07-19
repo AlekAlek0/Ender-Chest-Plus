@@ -1,22 +1,20 @@
-package net.alek.enderchestplus.client.gui;
+package net.alek.enderchestplus.client.screen;
 
-import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.render.*;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.DyeColor;
-import net.minecraft.text.Text;
-
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-
 import net.alek.enderchestplus.client.EnderChestPlusClient;
 import net.alek.enderchestplus.networking.ShulkerPayloads;
-
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.render.*;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
+import net.minecraft.util.DyeColor;
 import org.joml.Matrix4f;
+
 import java.util.List;
 
 public class ShulkerRadialScreen extends Screen {
@@ -90,7 +88,7 @@ public class ShulkerRadialScreen extends Screen {
     }
 
     private int getShulkerTextColor(ItemStack stack, boolean hovered) {
-        int rgb = 0xFFFFFF; // fallback to white if dye color is null
+        int rgb = 0xBBBBBB; // fallback for the plain undyed shulker box (no DyeColor)
 
         if (stack.getItem() instanceof BlockItem blockItem
                 && blockItem.getBlock() instanceof ShulkerBoxBlock shulkerBoxBlock) {
@@ -112,8 +110,8 @@ public class ShulkerRadialScreen extends Screen {
     }
 
     private static final float LABEL_MAX_SCALE = 0.7f;
-    private static final float LABEL_MIN_SCALE = 0.35f;
-    private static final int LABEL_MAX_SCREEN_WIDTH = 60;
+    private static final float LABEL_MIN_SCALE = 0.35f; // floor so text never becomes unreadably tiny
+    private static final int LABEL_MAX_SCREEN_WIDTH = 60; // px, as actually seen on screen after scaling
 
     private void drawScaledLabel(DrawContext context, Text fullText, int centerX, int centerY, int color) {
         String full = fullText.getString();
@@ -186,7 +184,7 @@ public class ShulkerRadialScreen extends Screen {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (EnderChestPlusClient.getKeyBinding().matchesKey(keyCode, scanCode)) {
+        if (EnderChestPlusClient.getShulkerBoxRadialKeyBinding().matchesKey(keyCode, scanCode)) {
             this.close();
             return true;
         }

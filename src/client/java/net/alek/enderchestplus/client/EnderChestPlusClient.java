@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.api.ClientModInitializer;
 
-import net.alek.enderchestplus.client.gui.ShulkerRadialScreen;
+import net.alek.enderchestplus.client.screen.ShulkerRadialScreen;
 import net.alek.enderchestplus.networking.OpenEnderChestPayload;
 import net.alek.enderchestplus.networking.ShulkerPayloads;
 
@@ -22,7 +22,8 @@ import java.util.List;
 
 public class EnderChestPlusClient implements ClientModInitializer {
 
-	private static KeyBinding keyBinding;
+	private static KeyBinding enderChestKeyBinding;
+	private static KeyBinding shulkerRadialKeyBinding;
 
 	private static int holdTicks = 0;
 	private static boolean radialOpened = false;
@@ -30,8 +31,12 @@ public class EnderChestPlusClient implements ClientModInitializer {
 
 	private static List<ShulkerPayloads.ShulkerEntry> currentShulkerList = new ArrayList<>();
 
-	public static KeyBinding getKeyBinding() {
-		return keyBinding;
+	public static KeyBinding getEnderChestKeyBinding() {
+		return enderChestKeyBinding;
+	}
+
+	public static KeyBinding getShulkerBoxRadialKeyBinding() {
+		return shulkerRadialKeyBinding;
 	}
 
 	public static List<ShulkerPayloads.ShulkerEntry> getCurrentShulkerList() {
@@ -40,21 +45,35 @@ public class EnderChestPlusClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		keyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		enderChestKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.enderchestplus.enderchest",
 				InputUtil.Type.KEYSYM,
 				GLFW.GLFW_KEY_Z,
 				"key.categories.enderchestplus"
 		));
 
-		ClientPlayNetworking.registerGlobalReceiver(ShulkerPayloads.ShulkerListPayload.ID, (payload, context) -> currentShulkerList = payload.entries());
+		shulkerRadialKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.enderchestplus.shulkerboxradial",
+				InputUtil.Type.KEYSYM,
+				GLFW.GLFW_KEY_Y,
+				"key.categories.enderchestplus"
+		));
+
+		ClientPlayNetworking.registerGlobalReceiver(ShulkerPayloads.ShulkerListPayload.ID,
+				(payload, context) -> currentShulkerList = payload.entries());
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) return;
 
-			boolean pressed = keyBinding.isPressed();
+			// Z — simple tap to open/close the ender chest, no hold behavior needed
+			if (enderChestKeyBinding.wasPressed() && client.currentScreen == null) {
+				ClientPlayNetworking.send(new OpenEnderChestPayload());
+			}
 
-			if (pressed) {
+			// Y — hold to open the shulker radial menu
+			boolean radialPressed = shulkerRadialKeyBinding.isPressed();
+
+			if (radialPressed) {
 				holdTicks++;
 				if (holdTicks == HOLD_THRESHOLD && client.currentScreen == null && !radialOpened) {
 					radialOpened = true;
@@ -62,16 +81,12 @@ public class EnderChestPlusClient implements ClientModInitializer {
 					client.setScreen(new ShulkerRadialScreen());
 				}
 			} else {
-				if (holdTicks > 0 && holdTicks < HOLD_THRESHOLD && client.currentScreen == null) {
-					// quick tap — normal open
-					ClientPlayNetworking.send(new OpenEnderChestPayload());
-				}
 				holdTicks = 0;
 				radialOpened = false;
 			}
 		});
 
-		// Close the ender chest screen itself when Z is pressed again while it's open
+		// Close the ender chest / shulker box screens when Z is pressed again while one is open
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 
 			if (screen instanceof GenericContainerScreen genericScreen) {
@@ -87,7 +102,7 @@ public class EnderChestPlusClient implements ClientModInitializer {
 
 				if (isEnderChest || isShulkerBox) {
 					ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) -> {
-						if (keyBinding.matchesKey(key, scancode)) {
+						if (enderChestKeyBinding.matchesKey(key, scancode)) {
 							client.player.closeHandledScreen();
 							return false;
 						}
