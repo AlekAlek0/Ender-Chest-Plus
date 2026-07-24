@@ -8,13 +8,18 @@ import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.*;
+import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.DyeColor;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 public class ShulkerRadialScreen extends Screen {
@@ -24,13 +29,36 @@ public class ShulkerRadialScreen extends Screen {
     private static final int SEGMENTS_PER_WEDGE = 12;
 
     private int selectedIndex = -1;
+    private int previousSelectedIndex = -2; // sentinel distinct from -1 (dead zone) so the first hover always triggers
 
     public ShulkerRadialScreen() {
         super(Text.literal("Ender Chest Radial"));
     }
 
+    // Visual rainbow order — not DyeColor's declaration order, which isn't spectrum-sorted.
+    // The null entry represents the plain undyed shulker box, placed between PURPLE and MAGENTA.
+    private static final List<DyeColor> RAINBOW_ORDER = Arrays.asList(
+            DyeColor.RED, DyeColor.ORANGE, DyeColor.YELLOW, DyeColor.LIME,
+            DyeColor.GREEN, DyeColor.CYAN, DyeColor.LIGHT_BLUE, DyeColor.BLUE,
+            DyeColor.PURPLE, null, DyeColor.MAGENTA, DyeColor.PINK, DyeColor.WHITE,
+            DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.BLACK, DyeColor.BROWN
+    );
+
     private List<ShulkerPayloads.ShulkerEntry> entries() {
-        return EnderChestPlusClient.getCurrentShulkerList();
+        List<ShulkerPayloads.ShulkerEntry> raw = EnderChestPlusClient.getCurrentShulkerList();
+
+        List<ShulkerPayloads.ShulkerEntry> sorted = new ArrayList<>(raw);
+        sorted.sort(Comparator.comparingInt(e -> RAINBOW_ORDER.indexOf(getShulkerColor(e.stack()))));
+
+        return sorted;
+    }
+
+    private DyeColor getShulkerColor(ItemStack stack) {
+        if (stack.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock() instanceof ShulkerBoxBlock shulkerBoxBlock) {
+            return shulkerBoxBlock.getColor();
+        }
+        return null;
     }
 
     @Override
@@ -58,12 +86,20 @@ public class ShulkerRadialScreen extends Screen {
 
         selectedIndex = getWedgeUnderMouse(mouseX, mouseY, centerX, centerY, count);
 
+        if (selectedIndex != previousSelectedIndex && selectedIndex != -1) {
+            assert this.client != null;
+            this.client.getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F)
+            );
+        }
+        previousSelectedIndex = selectedIndex;
+
         for (int i = 0; i < count; i++) {
             double startAngle = (2 * Math.PI * i) / count - (Math.PI / 2) - (Math.PI / count);
             double endAngle = startAngle + (2 * Math.PI / count);
 
             boolean hovered = (i == selectedIndex);
-            int color = hovered ? 0xCCFFFFFF : 0x88555555;
+            int color = hovered ? 0xFF2C3454 : 0x60141527;
 
             drawWedge(context, centerX, centerY, INNER_RADIUS, OUTER_RADIUS, startAngle, endAngle, color);
         }
@@ -75,55 +111,30 @@ public class ShulkerRadialScreen extends Screen {
             int iconY = centerY + (int) (midRadius * Math.sin(midAngle)) - 8;
 
             context.drawItem(list.get(i).stack(), iconX, iconY);
-
-            boolean hovered = (i == selectedIndex);
-            int textColor = getShulkerTextColor(list.get(i).stack(), hovered);
-            int labelCenterX = iconX + 8; // horizontal center of the 16x16 icon
-            int labelCenterY = iconY + 20; // just below the icon
-
-            drawScaledLabel(context, list.get(i).stack().getName(), labelCenterX, labelCenterY, textColor);
         }
 
-        context.fill(centerX - 3, centerY - 3, centerX + 3, centerY + 3, 0xFFFFFFFF);
+        // Show the name of whichever wedge is currently hovered, above the whole wheel
+        if (selectedIndex >= 0 && selectedIndex < count) {
+            ItemStack hoveredStack = list.get(selectedIndex).stack();
+            int textColor = getShulkerTextColor(hoveredStack);
+            int labelY = centerY - OUTER_RADIUS - 24; // above the wheel, with some padding
+
+            drawScaledLabel(context, hoveredStack.getName(), centerX, labelY, textColor);
+        }
     }
 
-    private int getShulkerTextColor(ItemStack stack, boolean hovered) {
-        int rgb = 0xBBBBBB; // fallback for the plain undyed shulker box (no DyeColor)
-
-        if (stack.getItem() instanceof BlockItem blockItem
-                && blockItem.getBlock() instanceof ShulkerBoxBlock shulkerBoxBlock) {
-            DyeColor color = shulkerBoxBlock.getColor();
-            if (color != null) {
-                rgb = color.getEntityColor();
-            }
-        }
-
-        if (!hovered) {
-            // dim slightly when not hovered, same treatment as before
-            int r = (int) (((rgb >> 16) & 0xFF) * 0.75f);
-            int g = (int) (((rgb >> 8) & 0xFF) * 0.75f);
-            int b = (int) ((rgb & 0xFF) * 0.75f);
-            rgb = (r << 16) | (g << 8) | b;
-        }
+    private int getShulkerTextColor(ItemStack stack) {
+        DyeColor color = getShulkerColor(stack);
+        int rgb = (color != null) ? color.getEntityColor() : 0xBBBBBB; // fallback for the plain undyed shulker box
 
         return 0xFF000000 | rgb;
     }
 
-    private static final float LABEL_MAX_SCALE = 0.7f;
-    private static final float LABEL_MIN_SCALE = 0.35f; // floor so text never becomes unreadably tiny
-    private static final int LABEL_MAX_SCREEN_WIDTH = 60; // px, as actually seen on screen after scaling
+
 
     private void drawScaledLabel(DrawContext context, Text fullText, int centerX, int centerY, int color) {
-        String full = fullText.getString();
-        int unscaledWidth = this.textRenderer.getWidth(full);
 
-        // Start at the max scale, shrink further only if it still wouldn't fit
-        float scale = LABEL_MAX_SCALE;
-        float scaledWidth = unscaledWidth * scale;
-        if (scaledWidth > LABEL_MAX_SCREEN_WIDTH) {
-            scale = LABEL_MAX_SCREEN_WIDTH / (float) unscaledWidth;
-            scale = Math.max(scale, LABEL_MIN_SCALE);
-        }
+        float scale = 1.0f;
 
         MatrixStack matrices = context.getMatrices();
         matrices.push();

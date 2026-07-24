@@ -1,22 +1,29 @@
 package net.alek.enderchestplus;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.fabricmc.api.ModInitializer;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-
-import net.alek.enderchestplus.screen.VirtualShulkerScreenHandler;
 import net.alek.enderchestplus.networking.OpenEnderChestPayload;
 import net.alek.enderchestplus.networking.ShulkerPayloads;
+import net.alek.enderchestplus.networking.SortEnderChestPayload;
+import net.alek.enderchestplus.screen.ModScreenHandlers;
+import net.alek.enderchestplus.screen.SoundedEnderChestScreenHandler;
+import net.alek.enderchestplus.screen.VirtualShulkerScreenHandler;
+import net.alek.enderchestplus.util.InventorySorter;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,38 +33,33 @@ public class EnderChestPlus implements ModInitializer {
 	@Override
 	public void onInitialize() {
 
-		// Register both directions so client and server agree on packet shapes
+		// Register mod screens
+		ModScreenHandlers.register();
+
+		// Register client to server mod network payloads
 		PayloadTypeRegistry.playC2S().register(OpenEnderChestPayload.ID, OpenEnderChestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ShulkerPayloads.RequestShulkerListPayload.ID, ShulkerPayloads.RequestShulkerListPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(ShulkerPayloads.ShulkerListPayload.ID, ShulkerPayloads.ShulkerListPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ShulkerPayloads.OpenShulkerPayload.ID, ShulkerPayloads.OpenShulkerPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(SortEnderChestPayload.ID, SortEnderChestPayload.CODEC);
 
-		// Open the ender chest itself
-		ServerPlayNetworking.registerGlobalReceiver(OpenEnderChestPayload.ID, (payload, context) -> {
-			var player = context.player();
+		// Register server to client mod network payloads
+		PayloadTypeRegistry.playS2C().register(ShulkerPayloads.ShulkerListPayload.ID, ShulkerPayloads.ShulkerListPayload.CODEC);
 
-			player.getWorld().playSound(
-					null,
-					player.getBlockPos(),
-					SoundEvents.BLOCK_ENDER_CHEST_OPEN,
-					SoundCategory.BLOCKS,
-					0.5f,
-					1.0f
-			);
+		// Open the ender chest itself on request of the keybinding
+		ServerPlayNetworking.registerGlobalReceiver(OpenEnderChestPayload.ID, (payload, context) ->
+				openCustomEnderChest(context.player())
+		);
 
-			player.openHandledScreen(new NamedScreenHandlerFactory() {
-				@Override
-				public Text getDisplayName() {
-					return Text.translatable("container.enderchest");
-				}
+		// Open the ender chest itself on request of right-clicking an ender chest block
+		UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+			if (world.isClient) return ActionResult.PASS;
 
-				@Override
-				public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity p) {
-					return new net.alek.enderchestplus.screen.SoundedEnderChestScreenHandler(
-							syncId, inv, p.getEnderChestInventory()
-					);
-				}
-			});
+			// If block is not an ender chest do nothing
+			if (!world.getBlockState(hitResult.getBlockPos()).isOf(Blocks.ENDER_CHEST)) return ActionResult.PASS;
+
+			// Open the ender chest and return success action result
+			openCustomEnderChest((ServerPlayerEntity) player);
+			return ActionResult.SUCCESS;
 		});
 
 		// Reply with the list of shulker boxes currently sitting in the ender chest
@@ -113,6 +115,35 @@ public class EnderChestPlus implements ModInitializer {
 					return VirtualShulkerScreenHandler.create(syncId, inv, stack, slot);
 				}
 			});
+		});
+
+		// Sort the ender chest's contents on request
+		ServerPlayNetworking.registerGlobalReceiver(SortEnderChestPayload.ID, (payload, context) -> {
+			var player = context.player();
+			InventorySorter.sort(player.getEnderChestInventory());
+		});
+	}
+
+	private static void openCustomEnderChest(ServerPlayerEntity player) {
+		player.getWorld().playSound(
+				null,
+				player.getBlockPos(),
+				SoundEvents.BLOCK_ENDER_CHEST_OPEN,
+				SoundCategory.BLOCKS,
+				0.5f,
+				1.0f
+		);
+
+		player.openHandledScreen(new NamedScreenHandlerFactory() {
+			@Override
+			public Text getDisplayName() {
+				return Text.translatable("container.enderchest");
+			}
+
+			@Override
+			public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity p) {
+				return new SoundedEnderChestScreenHandler(syncId, inv, p.getEnderChestInventory());
+			}
 		});
 	}
 }

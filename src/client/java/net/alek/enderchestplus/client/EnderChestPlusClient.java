@@ -1,6 +1,8 @@
 package net.alek.enderchestplus.client;
 
+import net.alek.enderchestplus.client.screen.ShulkerRadialScreen;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -11,9 +13,10 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.api.ClientModInitializer;
 
-import net.alek.enderchestplus.client.screen.ShulkerRadialScreen;
+import net.alek.enderchestplus.client.screen.EnderChestScreen;
 import net.alek.enderchestplus.networking.OpenEnderChestPayload;
 import net.alek.enderchestplus.networking.ShulkerPayloads;
+import net.alek.enderchestplus.screen.ModScreenHandlers;
 
 import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
@@ -59,6 +62,9 @@ public class EnderChestPlusClient implements ClientModInitializer {
 				"key.categories.enderchestplus"
 		));
 
+		// Map our custom screen handler type to our custom-rendered screen
+		HandledScreens.register(ModScreenHandlers.ENDER_CHEST_SCREEN_HANDLER, EnderChestScreen::new);
+
 		ClientPlayNetworking.registerGlobalReceiver(ShulkerPayloads.ShulkerListPayload.ID,
 				(payload, context) -> currentShulkerList = payload.entries());
 
@@ -89,18 +95,24 @@ public class EnderChestPlusClient implements ClientModInitializer {
 		// Close the ender chest / shulker box screens when Z is pressed again while one is open
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 
-			if (screen instanceof GenericContainerScreen genericScreen) {
+			if (screen instanceof EnderChestScreen) {
+				// Our custom-rendered ender chest screen — always safe to close on Z
+				ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) -> {
+					if (enderChestKeyBinding.matchesKey(key, scancode)) {
+						client.player.closeHandledScreen();
+						return false;
+					}
+					return true;
+				});
 
+			} else if (screen instanceof GenericContainerScreen genericScreen) {
+				// Virtual shulker box screens still use vanilla's generic container rendering
 				var handler = genericScreen.getScreenHandler();
-
-				boolean isEnderChest = handler.getRows() == 3
-						&& handler.getInventory().size() == 27
-						&& handler.getInventory() == Objects.requireNonNull(client.player).getEnderChestInventory();
 
 				boolean isShulkerBox = handler.getInventory().size() == 27
 						&& handler.getInventory() != Objects.requireNonNull(client.player).getEnderChestInventory();
 
-				if (isEnderChest || isShulkerBox) {
+				if (isShulkerBox) {
 					ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) -> {
 						if (enderChestKeyBinding.matchesKey(key, scancode)) {
 							client.player.closeHandledScreen();

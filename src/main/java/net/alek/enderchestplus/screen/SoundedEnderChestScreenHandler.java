@@ -1,17 +1,16 @@
 package net.alek.enderchestplus.screen;
 
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
+import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 
 public class SoundedEnderChestScreenHandler extends GenericContainerScreenHandler {
 
     public SoundedEnderChestScreenHandler(int syncId, PlayerInventory playerInventory, Inventory inventory) {
-        super(ScreenHandlerType.GENERIC_9X3, syncId, playerInventory, inventory, 3);
+        super(ModScreenHandlers.ENDER_CHEST_SCREEN_HANDLER, syncId, playerInventory, inventory, 3);
     }
 
     @Override
